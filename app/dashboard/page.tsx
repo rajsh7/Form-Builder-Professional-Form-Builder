@@ -4,7 +4,7 @@
 import { useUser } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, Variants } from "framer-motion";
 import { Navbar } from "@/components/navbar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,6 @@ import {
   Plus,
   FileText,
   Users,
-  BarChart,
   MoreVertical,
   Edit,
   Trash2,
@@ -39,12 +38,8 @@ import {
   EyeOff,
   Activity,
   PieChart,
-  Calendar,
   Bell,
-  Shield,
   Palette,
-  Globe,
-  Mail,
   User,
   ChevronRight,
   ArrowUpRight,
@@ -81,7 +76,7 @@ const formatTimeAgo = (date: string) => {
   return `${Math.floor(diffInSeconds / 2592000)}mo ago`;
 };
 
-const containerVariants = {
+const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -91,7 +86,7 @@ const containerVariants = {
   },
 };
 
-const itemVariants = {
+const itemVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
@@ -102,18 +97,18 @@ const itemVariants = {
   },
 };
 
-const cardHoverVariants = {
+const cardHoverVariants: Variants = {
   rest: { scale: 1 },
   hover: {
     scale: 1.02,
     transition: {
       duration: 0.2,
-      ease: "easeInOut",
+      ease: "easeInOut" as const,
     },
   },
 };
 
-const tabContentVariants = {
+const tabContentVariants: Variants = {
   hidden: { opacity: 0, x: 20 },
   visible: { opacity: 1, x: 0, transition: { duration: 0.3 } },
   exit: { opacity: 0, x: -20, transition: { duration: 0.2 } },
@@ -168,8 +163,8 @@ function DashboardContent() {
         publishedForms: publishedCount,
         totalSubmissions,
       });
-    } catch (error: any) {
-      const errorMessage = error.message || "Failed to load forms";
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to load forms";
       setError(errorMessage);
 
       toast({
@@ -203,11 +198,11 @@ function DashboardContent() {
       });
 
       loadForms();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message || "Failed to delete form",
+        description: error instanceof Error ? error.message : "Failed to delete form",
       });
     }
   };
@@ -240,11 +235,11 @@ function DashboardContent() {
       });
 
       loadForms();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message || "Failed to update form",
+        description: error instanceof Error ? error.message : "Failed to update form",
       });
     }
   };
@@ -285,13 +280,31 @@ function DashboardContent() {
   const renderTabContent = () => {
     switch (currentTab) {
       case "forms":
-        return <FormsTab forms={forms} onDelete={handleDelete} onCopyLink={handleCopyLink} onTogglePublish={handleTogglePublish} router={router} />;
+        return (
+          <FormsTab
+            forms={forms}
+            onDelete={handleDelete}
+            onCopyLink={handleCopyLink}
+            onTogglePublish={handleTogglePublish}
+            router={router}
+          />
+        );
       case "analytics":
         return <AnalyticsTab forms={forms} stats={stats} />;
       case "settings":
         return <SettingsTab user={user} />;
       default:
-        return <OverviewTab forms={forms} stats={stats} user={user} onDelete={handleDelete} onCopyLink={handleCopyLink} onTogglePublish={handleTogglePublish} router={router} />;
+        return (
+          <OverviewTab
+            forms={forms}
+            stats={stats}
+            user={user}
+            onDelete={handleDelete}
+            onCopyLink={handleCopyLink}
+            onTogglePublish={handleTogglePublish}
+            router={router}
+          />
+        );
     }
   };
 
@@ -415,7 +428,17 @@ function DashboardContent() {
 }
 
 // Overview Tab Component
-function OverviewTab({ forms, stats, user, onDelete, onCopyLink, onTogglePublish, router }: any) {
+interface OverviewTabProps {
+  forms: Form[];
+  stats: { totalForms: number; publishedForms: number; totalSubmissions: number };
+  user: ReturnType<typeof useUser>["user"];
+  onDelete: (id: string) => void;
+  onCopyLink: (id: string) => void;
+  onTogglePublish: (id: string, status: boolean) => void;
+  router: ReturnType<typeof useRouter>;
+}
+
+function OverviewTab({ forms, stats, onDelete, onCopyLink, onTogglePublish, router }: OverviewTabProps) {
   const recentForms = forms.slice(0, 3);
 
   return (
@@ -427,8 +450,8 @@ function OverviewTab({ forms, stats, user, onDelete, onCopyLink, onTogglePublish
         initial="hidden"
         animate="visible"
       >
-        <motion.div variants={itemVariants} whileHover="hover" initial="rest">
-          <motion.div variants={cardHoverVariants}>
+        <motion.div variants={itemVariants}>
+          <motion.div whileHover={{ scale: 1.02 }} transition={{ duration: 0.2 }}>
             <Card className="relative overflow-hidden border-2 hover:shadow-xl transition-shadow">
               <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-500/10 to-transparent rounded-full blur-2xl" />
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -458,8 +481,8 @@ function OverviewTab({ forms, stats, user, onDelete, onCopyLink, onTogglePublish
           </motion.div>
         </motion.div>
 
-        <motion.div variants={itemVariants} whileHover="hover" initial="rest">
-          <motion.div variants={cardHoverVariants}>
+        <motion.div variants={itemVariants}>
+          <motion.div whileHover={{ scale: 1.02 }} transition={{ duration: 0.2 }}>
             <Card className="relative overflow-hidden border-2 hover:shadow-xl transition-shadow">
               <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-purple-500/10 to-transparent rounded-full blur-2xl" />
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -486,8 +509,8 @@ function OverviewTab({ forms, stats, user, onDelete, onCopyLink, onTogglePublish
           </motion.div>
         </motion.div>
 
-        <motion.div variants={itemVariants} whileHover="hover" initial="rest">
-          <motion.div variants={cardHoverVariants}>
+        <motion.div variants={itemVariants}>
+          <motion.div whileHover={{ scale: 1.02 }} transition={{ duration: 0.2 }}>
             <Card className="relative overflow-hidden border-2 hover:shadow-xl transition-shadow">
               <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-green-500/10 to-transparent rounded-full blur-2xl" />
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -514,8 +537,8 @@ function OverviewTab({ forms, stats, user, onDelete, onCopyLink, onTogglePublish
           </motion.div>
         </motion.div>
 
-        <motion.div variants={itemVariants} whileHover="hover" initial="rest">
-          <motion.div variants={cardHoverVariants}>
+        <motion.div variants={itemVariants}>
+          <motion.div whileHover={{ scale: 1.02 }} transition={{ duration: 0.2 }}>
             <Card className="relative overflow-hidden border-2 hover:shadow-xl transition-shadow">
               <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-orange-500/10 to-transparent rounded-full blur-2xl" />
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -572,7 +595,12 @@ function OverviewTab({ forms, stats, user, onDelete, onCopyLink, onTogglePublish
               {recentForms.length === 0 ? (
                 <EmptyFormsState />
               ) : (
-                <motion.div className="space-y-4" variants={containerVariants} initial="hidden" animate="visible">
+                <motion.div
+                  className="space-y-4"
+                  variants={containerVariants}
+                  initial="hidden"
+                  animate="visible"
+                >
                   {recentForms.map((form: Form, index: number) => (
                     <FormCard
                       key={form.id}
@@ -595,7 +623,15 @@ function OverviewTab({ forms, stats, user, onDelete, onCopyLink, onTogglePublish
 }
 
 // Forms Tab Component
-function FormsTab({ forms, onDelete, onCopyLink, onTogglePublish, router }: any) {
+interface FormsTabProps {
+  forms: Form[];
+  onDelete: (id: string) => void;
+  onCopyLink: (id: string) => void;
+  onTogglePublish: (id: string, status: boolean) => void;
+  router: ReturnType<typeof useRouter>;
+}
+
+function FormsTab({ forms, onDelete, onCopyLink, onTogglePublish, router }: FormsTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | "published" | "draft">("all");
 
@@ -635,9 +671,15 @@ function FormsTab({ forms, onDelete, onCopyLink, onTogglePublish, router }: any)
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                <DropdownMenuItem onClick={() => setFilterStatus("all")}>All Forms</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setFilterStatus("published")}>Published</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setFilterStatus("draft")}>Drafts</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setFilterStatus("all")}>
+                  All Forms
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setFilterStatus("published")}>
+                  Published
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setFilterStatus("draft")}>
+                  Drafts
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -648,7 +690,12 @@ function FormsTab({ forms, onDelete, onCopyLink, onTogglePublish, router }: any)
           {filteredForms.length === 0 ? (
             <EmptyFormsState />
           ) : (
-            <motion.div className="space-y-4" variants={containerVariants} initial="hidden" animate="visible">
+            <motion.div
+              className="space-y-4"
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+            >
               {filteredForms.map((form: Form, index: number) => (
                 <FormCard
                   key={form.id}
@@ -669,9 +716,18 @@ function FormsTab({ forms, onDelete, onCopyLink, onTogglePublish, router }: any)
 }
 
 // Analytics Tab Component
-function AnalyticsTab({ forms, stats }: { forms: Form[]; stats: any }) {
-  const topForms = [...forms].sort((a, b) => b._count.submissions - a._count.submissions).slice(0, 5);
-  const conversionRate = stats.totalForms > 0 ? ((stats.publishedForms / stats.totalForms) * 100).toFixed(1) : 0;
+interface AnalyticsTabProps {
+  forms: Form[];
+  stats: { totalForms: number; publishedForms: number; totalSubmissions: number };
+}
+
+function AnalyticsTab({ forms, stats }: AnalyticsTabProps) {
+  const topForms = [...forms]
+    .sort((a, b) => b._count.submissions - a._count.submissions)
+    .slice(0, 5);
+  const conversionRate =
+    stats.totalForms > 0 ? ((stats.publishedForms / stats.totalForms) * 100).toFixed(1) : 0;
+  const maxSubmissions = Math.max(...forms.map((f: Form) => f._count.submissions), 1);
 
   return (
     <div className="space-y-6">
@@ -760,7 +816,11 @@ function AnalyticsTab({ forms, stats }: { forms: Form[]; stats: any }) {
       </motion.div>
 
       {/* Top Performing Forms */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+      >
         <Card className="border-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -790,7 +850,9 @@ function AnalyticsTab({ forms, stats }: { forms: Form[]; stats: any }) {
                     </div>
                     <div className="flex-1">
                       <p className="font-medium">{form.title}</p>
-                      <p className="text-sm text-muted-foreground">{form._count.submissions} submissions</p>
+                      <p className="text-sm text-muted-foreground">
+                        {form._count.submissions} submissions
+                      </p>
                     </div>
                     <div className="w-32">
                       <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -798,7 +860,7 @@ function AnalyticsTab({ forms, stats }: { forms: Form[]; stats: any }) {
                           className="h-full bg-primary rounded-full"
                           initial={{ width: 0 }}
                           animate={{
-                            width: `${(form._count.submissions / Math.max(...forms.map((f: Form) => f._count.submissions))) * 100}%`,
+                            width: `${(form._count.submissions / maxSubmissions) * 100}%`,
                           }}
                           transition={{ delay: 0.5 + index * 0.1, duration: 0.5 }}
                         />
@@ -816,7 +878,11 @@ function AnalyticsTab({ forms, stats }: { forms: Form[]; stats: any }) {
 }
 
 // Settings Tab Component
-function SettingsTab({ user }: { user: any }) {
+interface SettingsTabProps {
+  user: ReturnType<typeof useUser>["user"];
+}
+
+function SettingsTab({ user }: SettingsTabProps) {
   const [notifications, setNotifications] = useState(true);
   const [emailUpdates, setEmailUpdates] = useState(true);
 
@@ -839,7 +905,9 @@ function SettingsTab({ user }: { user: any }) {
               </div>
               <div>
                 <p className="font-medium">{user?.fullName || "User"}</p>
-                <p className="text-sm text-muted-foreground">{user?.primaryEmailAddress?.emailAddress}</p>
+                <p className="text-sm text-muted-foreground">
+                  {user?.primaryEmailAddress?.emailAddress}
+                </p>
               </div>
             </div>
             <Separator />
@@ -850,7 +918,10 @@ function SettingsTab({ user }: { user: any }) {
               </div>
               <div className="space-y-2">
                 <Label>Email</Label>
-                <Input defaultValue={user?.primaryEmailAddress?.emailAddress || ""} disabled />
+                <Input
+                  defaultValue={user?.primaryEmailAddress?.emailAddress || ""}
+                  disabled
+                />
               </div>
             </div>
           </CardContent>
@@ -858,7 +929,11 @@ function SettingsTab({ user }: { user: any }) {
       </motion.div>
 
       {/* Notification Settings */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+      >
         <Card className="border-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -871,7 +946,9 @@ function SettingsTab({ user }: { user: any }) {
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>Push Notifications</Label>
-                <p className="text-sm text-muted-foreground">Receive notifications for new submissions</p>
+                <p className="text-sm text-muted-foreground">
+                  Receive notifications for new submissions
+                </p>
               </div>
               <Switch checked={notifications} onCheckedChange={setNotifications} />
             </div>
@@ -888,7 +965,11 @@ function SettingsTab({ user }: { user: any }) {
       </motion.div>
 
       {/* Appearance Settings */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+      >
         <Card className="border-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -898,7 +979,10 @@ function SettingsTab({ user }: { user: any }) {
             <CardDescription>Customize the look and feel</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">Use the theme switcher in the navigation bar to toggle between light and dark mode.</p>
+            <p className="text-sm text-muted-foreground">
+              Use the theme switcher in the navigation bar to toggle between light and dark
+              mode.
+            </p>
           </CardContent>
         </Card>
       </motion.div>
@@ -907,11 +991,26 @@ function SettingsTab({ user }: { user: any }) {
 }
 
 // Form Card Component
-function FormCard({ form, index, onDelete, onCopyLink, onTogglePublish, router }: any) {
+interface FormCardProps {
+  form: Form;
+  index: number;
+  onDelete: (id: string) => void;
+  onCopyLink: (id: string) => void;
+  onTogglePublish: (id: string, status: boolean) => void;
+  router: ReturnType<typeof useRouter>;
+}
+
+function FormCard({
+  form,
+  index,
+  onDelete,
+  onCopyLink,
+  onTogglePublish,
+  router,
+}: FormCardProps) {
   return (
     <motion.div
       variants={itemVariants}
-      custom={index}
       whileHover={{ scale: 1.01 }}
       transition={{ type: "spring", stiffness: 300 }}
     >
@@ -920,16 +1019,28 @@ function FormCard({ form, index, onDelete, onCopyLink, onTogglePublish, router }
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <div className="flex items-center gap-3 mb-2">
-                <motion.h3 className="text-xl font-bold group-hover:text-primary transition-colors" whileHover={{ x: 5 }}>
+                <motion.h3
+                  className="text-xl font-bold group-hover:text-primary transition-colors"
+                  whileHover={{ x: 5 }}
+                >
                   {form.title}
                 </motion.h3>
-                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: index * 0.1 + 0.2 }}>
-                  <Badge variant={form.published ? "default" : "secondary"} className={form.published ? "bg-green-500 hover:bg-green-600" : ""}>
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: index * 0.1 + 0.2 }}
+                >
+                  <Badge
+                    variant={form.published ? "default" : "secondary"}
+                    className={form.published ? "bg-green-500 hover:bg-green-600" : ""}
+                  >
                     {form.published ? "Published" : "Draft"}
                   </Badge>
                 </motion.div>
               </div>
-              {form.description && <p className="text-sm text-muted-foreground mb-4">{form.description}</p>}
+              {form.description && (
+                <p className="text-sm text-muted-foreground mb-4">{form.description}</p>
+              )}
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 <motion.span className="flex items-center gap-1" whileHover={{ scale: 1.05 }}>
                   <Users className="w-4 h-4" />
@@ -956,7 +1067,9 @@ function FormCard({ form, index, onDelete, onCopyLink, onTogglePublish, router }
                   <Edit className="mr-2 h-4 w-4" />
                   Edit
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push(`/forms/${form.id}/analytics`)}>
+                <DropdownMenuItem
+                  onClick={() => router.push(`/forms/${form.id}/analytics`)}
+                >
                   <BarChart3 className="mr-2 h-4 w-4" />
                   Analytics
                 </DropdownMenuItem>
@@ -966,18 +1079,27 @@ function FormCard({ form, index, onDelete, onCopyLink, onTogglePublish, router }
                       <Copy className="mr-2 h-4 w-4" />
                       Copy Link
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => window.open(`/forms/${form.id}`, "_blank")}>
+                    <DropdownMenuItem
+                      onClick={() => window.open(`/forms/${form.id}`, "_blank")}
+                    >
                       <ExternalLink className="mr-2 h-4 w-4" />
                       View Form
                     </DropdownMenuItem>
                   </>
                 )}
                 <DropdownMenuItem onClick={() => onTogglePublish(form.id, form.published)}>
-                  {form.published ? <EyeOff className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}
+                  {form.published ? (
+                    <EyeOff className="mr-2 h-4 w-4" />
+                  ) : (
+                    <Eye className="mr-2 h-4 w-4" />
+                  )}
                   {form.published ? "Unpublish" : "Publish"}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onDelete(form.id)} className="text-destructive focus:text-destructive">
+                <DropdownMenuItem
+                  onClick={() => onDelete(form.id)}
+                  className="text-destructive focus:text-destructive"
+                >
                   <Trash2 className="mr-2 h-4 w-4" />
                   Delete
                 </DropdownMenuItem>
@@ -1027,11 +1149,13 @@ function EmptyFormsState() {
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      }
+    >
       <DashboardContent />
     </Suspense>
   );
